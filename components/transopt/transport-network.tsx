@@ -55,16 +55,19 @@ export function TransportNetwork({ sources, destinations, costs, allocation, foc
             const amount = allocation[row]?.[col] ?? 0
             const isFocused = active.row === row && active.col === col
             const isAllocated = amount > 0
-            const midX = 500
-            const midY = 0.25 * startY + 0.5 * controlY + 0.25 * endY
+            const progress = 0.18 + ((row * destinations.length + col) / Math.max(1, sources.length * destinations.length - 1)) * 0.64
+            const inverse = 1 - progress
+            const midX = inverse * inverse * 195 + 2 * inverse * progress * 500 + progress * progress * 805
+            const midY = inverse * inverse * startY + 2 * inverse * progress * controlY + progress * progress * endY
             return (
-              <g key={`${source.id}-${destination.id}`} className="route-group" onClick={() => setSelected({ row, col })} role="button" tabIndex={0} aria-label={`${source.name} to ${destination.name}, cost ${costs[row]?.[col] ?? 0}, allocated ${amount} units`} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') setSelected({ row, col }) }}>
+              <g key={`${source.id}-${destination.id}`} className="route-group" onClick={() => setSelected({ row, col })}>
+                <path d={path} className="network-route-hit" />
                 <path d={path} className={`network-route ${isAllocated ? 'route-active' : 'route-idle'} ${isFocused ? 'route-focused' : ''}`} filter={isFocused ? 'url(#route-glow)' : undefined} />
                 {isAllocated && <motion.circle r="4" className="cargo-particle" initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 1, 0] }} transition={{ duration: 2.5, repeat: Infinity, delay: (row + col) * 0.27 }}><animateMotion dur={`${3.2 + (row + col) * 0.36}s`} repeatCount="indefinite" path={path} /></motion.circle>}
                 {isFocused && <path d={path} className="network-route route-focus-line" />}
                 <g className="route-tag" transform={`translate(${midX},${midY})`}>
-                  <rect x="-30" y="-12" width="60" height="24" rx="8" className={isAllocated ? 'route-tag-active' : 'route-tag-idle'} />
-                  <text textAnchor="middle" y="4" className="route-tag-text">{isAllocated ? `${amount}u` : `$${costs[row]?.[col] ?? 0}`}</text>
+                  <rect x="-24" y="-10" width="48" height="20" rx="7" className={isAllocated ? 'route-tag-active' : 'route-tag-idle'} role="button" tabIndex={0} aria-label={`${source.name} to ${destination.name}, cost ${costs[row]?.[col] ?? 0}, allocated ${amount} units`} onClick={() => setSelected({ row, col })} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') setSelected({ row, col }) }} />
+                  <text textAnchor="middle" y="3" className="route-tag-text">{isAllocated ? `${amount}u` : `$${costs[row]?.[col] ?? 0}`}</text>
                 </g>
               </g>
             )
@@ -74,9 +77,9 @@ export function TransportNetwork({ sources, destinations, costs, allocation, foc
               <circle r="34" className="node-halo" />
               <rect x="-24" y="-24" width="48" height="48" rx="16" className="node-box" />
               <path d="M-12 5h24M-9 5V-5l9-6 9 6V5M-5 5v-6h10v6" className="warehouse-icon" />
-              <text x="-54" y="54" className="node-name">{source.name.replace('Warehouse ', '')}</text>
-              <text x="-54" y="72" className="node-value">{source.quantity} units</text>
-              <text x="-54" y="-39" className="node-place">{source.location}</text>
+              <text x="-54" y="38" className="node-name">{source.name.replace('Warehouse ', '')}</text>
+              <text x="-54" y="54" className="node-value">{source.quantity} units</text>
+              <text x="-54" y="-54" className="node-place">{source.location}</text>
             </g>
           ))}
           {destinations.map((destination, index) => (
@@ -84,9 +87,9 @@ export function TransportNetwork({ sources, destinations, costs, allocation, foc
               <circle r="34" className="node-halo" />
               <circle r="22" className="node-circle" />
               <MapPin x="-10" y="-11" width="20" height="20" className="pin-icon" />
-              <text x="-2" y="54" className="node-name">{destination.name.replace('Destination ', '')}</text>
-              <text x="-2" y="72" className="node-value">{destination.quantity} units</text>
-              <text x="-2" y="-39" className="node-place">{destination.location}</text>
+              <text x="-2" y="38" className="node-name">{destination.name.replace('Destination ', '')}</text>
+              <text x="-2" y="54" className="node-value">{destination.quantity} units</text>
+              <text x="-2" y="-54" className="node-place">{destination.location}</text>
             </g>
           ))}
         </svg>

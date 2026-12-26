@@ -31,7 +31,7 @@ export function ProblemEditor({ problem, setProblem, onDone }: Props) {
   }
   const addDestination = () => {
     const index = problem.destinations.length + 1
-    setProblem({ ...problem, destinations: [...problem.destinations, { id: `d${Date.now()}`, name: `Destination ${String.fromCharCode(87 + index)}`, location: 'New region', quantity: 0 }], costs: problem.costs.map((row) => [...row, 0]) })
+    setProblem({ ...problem, destinations: [...problem.destinations, { id: `d${Date.now()}`, name: `Destination ${index}`, location: 'New region', quantity: 0 }], costs: problem.costs.map((row) => [...row, 0]) })
   }
   const removeSource = (index: number) => {
     if (problem.sources.length <= 1) return
