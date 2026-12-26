@@ -1,13 +1,13 @@
 'use client'
 
 import { useState } from 'react'
-import { ArrowLeft, ArrowRight, Check, CircleHelp, Plus, RotateCcw, Trash2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, CircleHelp, FileUp, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import type { TransportationProblem } from '@/lib/transportation'
 
-type Props = { problem: TransportationProblem; setProblem: (problem: TransportationProblem) => void; onDone: () => void }
+type Props = { problem: TransportationProblem; setProblem: (problem: TransportationProblem) => void; onDone: () => void; onImport: () => void }
 const steps = ['Supply sources', 'Demand points', 'Cost matrix', 'Review']
 
-export function ProblemEditor({ problem, setProblem, onDone }: Props) {
+export function ProblemEditor({ problem, setProblem, onDone, onImport }: Props) {
   const [step, setStep] = useState(0)
   const totalSupply = problem.sources.reduce((sum, source) => sum + source.quantity, 0)
   const totalDemand = problem.destinations.reduce((sum, destination) => sum + destination.quantity, 0)
@@ -46,7 +46,7 @@ export function ProblemEditor({ problem, setProblem, onDone }: Props) {
     <section className="editor-shell">
       <div className="editor-heading">
         <div><span className="eyebrow">PROBLEM BUILDER</span><h2>Shape your network</h2><p>Define the supply, demand, and route costs. Your model updates as you edit.</p></div>
-        <button className="quiet-button" onClick={() => window.dispatchEvent(new CustomEvent('transopt:reset'))}><RotateCcw size={15} /> Load sample</button>
+        <div className="editor-heading-actions"><button className="outline-button" onClick={onImport}><FileUp size={14} /> Import Excel / PDF</button><button className="quiet-button" onClick={() => window.dispatchEvent(new CustomEvent('transopt:reset'))}><RotateCcw size={15} /> Load sample</button></div>
       </div>
       <div className="wizard-track" aria-label="Problem setup steps">
         {steps.map((label, index) => <button key={label} className={`wizard-step ${step === index ? 'current' : ''} ${index < step ? 'complete' : ''}`} onClick={() => setStep(index)}><span>{index < step ? <Check size={13} /> : `0${index + 1}`}</span><b>{label}</b></button>)}

@@ -2,17 +2,19 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Activity, ArrowDownRight, ArrowRight, Bell, Boxes, ChartNoAxesCombined, Check, ChevronDown, CircleHelp, Command, Languages, LayoutDashboard, MapPin, Menu, Network, Plus, Route, Settings2, ShieldCheck, Sparkles, X } from 'lucide-react'
+import { Activity, ArrowDownRight, ArrowRight, Bell, Boxes, ChartNoAxesCombined, Check, ChevronDown, CircleHelp, Command, FileUp, Languages, LayoutDashboard, MapPin, Menu, Network, Plus, Route, Settings2, ShieldCheck, Sparkles, X } from 'lucide-react'
 import { balanceProblem, calculate, sampleProblem, solveTransportation, type Method, type TransportationProblem } from '@/lib/transportation'
 import { CostMatrix, ProblemEditor } from './problem-editor'
 import { ResultsPanel } from './results-panel'
 import { SolverPanel } from './solver-panel'
 import { TransportNetwork } from './transport-network'
+import { ImportWorkflow } from './import-workflow'
 
-type View = 'overview' | 'problem' | 'matrix' | 'solver' | 'results' | 'about'
+type View = 'overview' | 'problem' | 'import' | 'matrix' | 'solver' | 'results' | 'about'
 const navigation: { id: View; label: string; icon: typeof LayoutDashboard; group: string }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard, group: 'WORKSPACE' },
   { id: 'problem', label: 'New problem', icon: Plus, group: 'MODEL' },
+  { id: 'import', label: 'Import a file', icon: FileUp, group: 'MODEL' },
   { id: 'matrix', label: 'Transportation matrix', icon: Boxes, group: 'MODEL' },
   { id: 'solver', label: 'Solve problem', icon: Route, group: 'OPTIMIZE' },
   { id: 'results', label: 'Optimization results', icon: ChartNoAxesCombined, group: 'OPTIMIZE' },
@@ -21,6 +23,7 @@ const navigation: { id: View; label: string; icon: typeof LayoutDashboard; group
 const headings: Record<View, { title: string; eyebrow: string }> = {
   overview: { title: 'Network overview', eyebrow: 'CONTROL CENTER' },
   problem: { title: 'New transportation problem', eyebrow: 'MODEL WORKSPACE' },
+  import: { title: 'Import transportation data', eyebrow: 'DATA INTAKE' },
   matrix: { title: 'Transportation matrix', eyebrow: 'MODEL WORKSPACE' },
   solver: { title: 'Solve your problem', eyebrow: 'OPTIMIZATION ENGINE' },
   results: { title: 'Optimization results', eyebrow: 'ANALYTICS' },
@@ -78,9 +81,10 @@ export function TransoptApp() {
             <div className="below-grid"><section className="method-summary"><div className="panel-heading"><div><span className="eyebrow">SOLUTION SNAPSHOT</span><h3>Method comparison</h3></div><button className="text-link" onClick={() => goTo('results')}>Full report <ArrowRight size={13} /></button></div><div className="method-rows">{[{ title: 'North-west corner', cost: calculations.nw.cost, icon: 'NW', sub: 'Initial feasible plan' }, { title: 'Least cost', cost: calculations.least.cost, icon: 'LC', sub: 'Cost-first allocation' }, { title: 'MODI optimal', cost: calculations.optimized.cost, icon: 'M', sub: calculations.optimized.optimal ? 'Optimality confirmed' : 'Improved feasible plan' }].map((item, index) => <div className={`method-row ${index === 2 ? 'method-row-best' : ''}`} key={item.title}><span className="method-row-icon">{item.icon}</span><span className="method-row-copy"><b>{item.title}</b><small>{item.sub}</small></span><strong>${item.cost.toLocaleString()}</strong>{index === 2 && <span className="mini-best">BEST</span>}</div>)}</div><button className="method-detail-link" onClick={() => goTo('solver')}>Open step-by-step solver <ArrowRight size={14} /></button></section><section className="model-card"><div className="panel-heading"><div><span className="eyebrow">ACTIVE PROBLEM</span><h3>Network at a glance</h3></div><button className="circle-action" aria-label="Edit model" onClick={() => goTo('problem')}><ArrowRight size={15} /></button></div><div className="model-stat-line"><div><span>SUPPLY POINTS</span><strong>{balanced.sources.length}</strong></div><div><span>DEMAND POINTS</span><strong>{balanced.destinations.length}</strong></div><div><span>ROUTE OPTIONS</span><strong>{balanced.sources.length * balanced.destinations.length}</strong></div></div><div className="model-separator"/><div className="balance-line"><span className="balance-check"><Check size={13} /></span><div><b>{calculations.totalSupply === calculations.totalDemand ? 'Supply and demand balanced' : 'Automatic balance applied'}</b><small>{calculations.totalSupply.toLocaleString()} available · {calculations.totalDemand.toLocaleString()} required</small></div><ArrowDownRight size={15} /></div></section></div>
           </div>}
 
-          {view === 'problem' && <ProblemEditor problem={problem} setProblem={setProblem} onDone={() => goTo('solver')} />}
+          {view === 'problem' && <ProblemEditor problem={problem} setProblem={setProblem} onDone={() => goTo('solver')} onImport={() => goTo('import')} />}
+          {view === 'import' && <ImportWorkflow onCancel={() => goTo('problem')} onGenerate={(nextProblem) => { setProblem(nextProblem); goTo('matrix') }} />}
           {view === 'matrix' && <div className="matrix-page"><div className="matrix-intro"><div className="matrix-intro-icon"><Boxes size={19} /></div><div><strong>One model. Every possible route.</strong><p>Update a per-unit cost in the matrix below. Supply and demand quantities are managed in the problem builder.</p></div><button className="outline-button" onClick={() => goTo('problem')}>Edit supply & demand <ArrowRight size={14} /></button></div><CostMatrix problem={problem} setProblem={setProblem} /><div className="matrix-actions"><span><i /> Changes recalculate optimization results automatically</span><button className="primary-button" onClick={() => goTo('solver')}>Solve this model <ArrowRight size={15} /></button></div></div>}
-          {view === 'solver' && <><div className="solver-intro"><div className="solver-intro-mark"><Activity size={18} /></div><div><strong>See the math move your goods.</strong><p>Choose a method, then step through each allocation and optimality check.</p></div><div className="solver-model-tag"><span>ACTIVE MODEL</span><b>{balanced.sources.length} × {balanced.destinations.length}</b></div></div><SolverPanel problem={balanced} method={method} setMethod={setMethod} result={solverResult} step={solverStep} setStep={setSolverStep} playing={playing} setPlaying={setPlaying} /></>}
+          {view === 'solver' && <><div className="solver-intro"><div className="solver-intro-mark"><Activity size={18} /></div><div><strong>See the math move your goods.</strong><p>Choose a method, then step through each allocation and optimality check.</p></div><div className="solver-model-tag"><span>ACTIVE MODEL</span><b>{balanced.sources.length} × {balanced.destinations.length}</b></div></div><SolverPanel problem={balanced} method={method} setMethod={setMethod} result={solverResult} step={solverStep} setStep={setSolverStep} playing={playing} setPlaying={setPlaying} /><div className="solver-results-cta"><span>Review the calculated method comparison and final allocation.</span><button className="primary-button" onClick={() => goTo('results')}>View optimization results <ArrowRight size={14} /></button></div></>}
           {view === 'results' && <ResultsPanel problem={balanced} nw={calculations.nw} least={calculations.least} optimized={calculations.optimized} />}
           {view === 'about' && <AboutView onSolve={() => goTo('solver')} />}
 
