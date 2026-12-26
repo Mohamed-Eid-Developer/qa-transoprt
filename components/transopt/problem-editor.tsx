@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, CircleHelp, FileUp, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import type { TransportationProblem } from '@/lib/transportation'
 
@@ -83,15 +83,38 @@ export function ProblemEditor({ problem, setProblem, onDone, onImport }: Props) 
   )
 }
 
-export function CostMatrix({ problem, setProblem }: { problem: TransportationProblem; setProblem: Props['setProblem'] }) {
+export function CostMatrix({ problem, setProblem, allocation = [] }: { problem: TransportationProblem; setProblem: Props['setProblem']; allocation?: number[][] }) {
+  const [mode, setMode] = useState<'standard' | 'heatmap'>('standard')
+  const [selected, setSelected] = useState<{ row: number; col: number } | null>(null)
   const update = (row: number, col: number, value: string) => {
     const costs = problem.costs.map((line) => [...line])
     costs[row][col] = Math.max(0, Number(value) || 0)
     setProblem({ ...problem, costs })
   }
+  const costRange = useMemo(() => {
+    const values = problem.costs.flat().filter((value) => Number.isFinite(value))
+    return { min: values.length ? Math.min(...values) : 0, max: values.length ? Math.max(...values) : 0 }
+  }, [problem.costs])
+  const selectedInfo = selected ? {
+    source: problem.sources[selected.row],
+    destination: problem.destinations[selected.col],
+    cost: problem.costs[selected.row]?.[selected.col] ?? 0,
+    quantity: allocation[selected.row]?.[selected.col] ?? 0,
+  } : null
+  const heatClass = (cost: number) => {
+    const spread = costRange.max - costRange.min
+    const position = spread ? (cost - costRange.min) / spread : 0
+    return position < .34 ? 'heatmap-low' : position < .68 ? 'heatmap-medium' : 'heatmap-high'
+  }
   return <div className="matrix-sheet">
-    <div className="matrix-toolbar"><div><span className="eyebrow">EDITABLE MODEL</span><h3>Route cost matrix</h3></div><span className="matrix-unit">All costs per unit · USD</span></div>
-    <div className="cost-table-wrap"><table className="cost-table"><thead><tr><th>Supply source</th>{problem.destinations.map((destination) => <th key={destination.id}>{destination.name}<small>{destination.location}</small></th>)}</tr></thead><tbody>{problem.sources.map((source, row) => <tr key={source.id}><th scope="row"><span className="source-dot" />{source.name}<small>{source.quantity.toLocaleString()} units available</small></th>{problem.destinations.map((destination, col) => <td key={destination.id}><label className="cost-input"><span className="sr-only">Cost from {source.name} to {destination.name}</span><span>$</span><input type="number" min="0" value={problem.costs[row]?.[col] ?? 0} onChange={(event) => update(row, col, event.target.value)} /></label></td>)}</tr>)}</tbody><tfoot><tr><th>Demand required</th>{problem.destinations.map((destination) => <td key={destination.id}>{destination.quantity.toLocaleString()} <small>units</small></td>)}</tr></tfoot></table></div>
+    <div className="matrix-toolbar"><div><span className="eyebrow">EDITABLE MODEL · CALCULATED ALLOCATION</span><h3>Route cost matrix</h3></div><div className="matrix-view-toggle" role="group" aria-label="Matrix display mode"><button className={mode === 'standard' ? 'is-active' : ''} aria-pressed={mode === 'standard'} onClick={() => setMode('standard')}>Standard</button><button className={mode === 'heatmap' ? 'is-active' : ''} aria-pressed={mode === 'heatmap'} onClick={() => setMode('heatmap')}>Cost heatmap</button></div><span className="matrix-unit">All costs per unit · USD</span></div>
+    {mode === 'standard' ? <div className="cost-table-wrap"><table className="cost-table"><thead><tr><th>Supply source</th>{problem.destinations.map((destination) => <th key={destination.id}>{destination.name}<small>{destination.location}</small></th>)}</tr></thead><tbody>{problem.sources.map((source, row) => <tr key={source.id}><th scope="row"><span className="source-dot" />{source.name}<small>{source.quantity.toLocaleString()} units available</small></th>{problem.destinations.map((destination, col) => <td key={destination.id}><label className="cost-input"><span className="sr-only">Cost from {source.name} to {destination.name}</span><span>$</span><input type="number" min="0" value={problem.costs[row]?.[col] ?? 0} onChange={(event) => update(row, col, event.target.value)} /></label></td>)}</tr>)}</tbody><tfoot><tr><th>Demand required</th>{problem.destinations.map((destination) => <td key={destination.id}>{destination.quantity.toLocaleString()} <small>units</small></td>)}</tr></tfoot></table></div> : <div className="cost-table-wrap"><table className="cost-table heatmap-table"><thead><tr><th>Supply source</th>{problem.destinations.map((destination) => <th key={destination.id}>{destination.name}<small>{destination.location}</small></th>)}</tr></thead><tbody>{problem.sources.map((source, row) => <tr key={source.id}><th scope="row">{source.name}<small>{source.quantity.toLocaleString()} units available</small></th>{problem.destinations.map((destination, col) => {
+      const cost = problem.costs[row]?.[col] ?? 0
+      const amount = allocation[row]?.[col] ?? 0
+      const blocked = Boolean(problem.blockedRoutes?.[row]?.[col])
+      return <td key={destination.id}><button className={`heatmap-cell ${heatClass(cost)} ${amount ? 'has-allocation' : ''} ${blocked ? 'is-route-blocked' : ''} ${selected?.row === row && selected.col === col ? 'is-selected' : ''}`} title={`${source.name} → ${destination.name} · $${cost}/unit · ${amount} units allocated${blocked ? ' · route disabled' : ''}`} aria-label={`${source.name} to ${destination.name}: unit cost ${cost}, allocation ${amount} units${blocked ? ', route disabled' : ''}`} aria-pressed={selected?.row === row && selected.col === col} onClick={() => setSelected({ row, col })}><strong>${cost}</strong><small>{blocked ? 'Disabled' : amount ? `${amount.toLocaleString()} units` : 'Unused'}</small></button></td>
+    })}</tr>)}</tbody><tfoot><tr><th>Demand required</th>{problem.destinations.map((destination) => <td key={destination.id}>{destination.quantity.toLocaleString()} <small>units</small></td>)}</tr></tfoot></table></div>}
+    {mode === 'heatmap' && <><div className="heatmap-legend"><span><i className="heatmap-low" /> Lower cost</span><span><i className="heatmap-medium" /> Mid-range</span><span><i className="heatmap-high" /> Higher cost</span><span><i className="heatmap-allocated" /> Allocated cell</span><span><i className="heatmap-unused" /> Unused route</span></div>{selectedInfo && <div className="heatmap-inspector"><div><span className="eyebrow">SELECTED ROUTE</span><strong>{selectedInfo.source?.name} → {selectedInfo.destination?.name}</strong></div><div><span>UNIT COST</span><strong>${selectedInfo.cost}</strong></div><div><span>CALCULATED ALLOCATION</span><strong>{selectedInfo.quantity.toLocaleString()} units</strong></div><button className="outline-button" onClick={() => setMode('standard')}>Edit cost</button></div>}</>}
     <div className="matrix-summary"><div><span>SUPPLY</span><strong>{problem.sources.reduce((sum, source) => sum + source.quantity, 0).toLocaleString()}</strong></div><div><span>DEMAND</span><strong>{problem.destinations.reduce((sum, destination) => sum + destination.quantity, 0).toLocaleString()}</strong></div><p>Changes are applied directly to the active transportation model.</p></div>
   </div>
 }

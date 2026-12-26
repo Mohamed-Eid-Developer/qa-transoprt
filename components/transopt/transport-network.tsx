@@ -12,9 +12,12 @@ type Props = {
   allocation: number[][]
   focusedCell?: { row: number; col: number }
   compact?: boolean
+  remainingSupply?: number[]
+  remainingDemand?: number[]
+  animateCargo?: boolean
 }
 
-export function TransportNetwork({ sources, destinations, costs, allocation, focusedCell, compact = false }: Props) {
+export function TransportNetwork({ sources, destinations, costs, allocation, focusedCell, compact = false, remainingSupply, remainingDemand, animateCargo = true }: Props) {
   const [selected, setSelected] = useState<{ row: number; col: number } | null>(null)
   const active = selected ?? focusedCell ?? { row: 0, col: 1 }
   const width = 1000
@@ -63,7 +66,8 @@ export function TransportNetwork({ sources, destinations, costs, allocation, foc
               <g key={`${source.id}-${destination.id}`} className="route-group" onClick={() => setSelected({ row, col })}>
                 <path d={path} className="network-route-hit" />
                 <path d={path} className={`network-route ${isAllocated ? 'route-active' : 'route-idle'} ${isFocused ? 'route-focused' : ''}`} filter={isFocused ? 'url(#route-glow)' : undefined} />
-                {isAllocated && <motion.circle r="4" className="cargo-particle" initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 1, 0] }} transition={{ duration: 2.5, repeat: Infinity, delay: (row + col) * 0.27 }}><animateMotion dur={`${3.2 + (row + col) * 0.36}s`} repeatCount="indefinite" path={path} /></motion.circle>}
+                {isAllocated && animateCargo && <motion.circle r="4" className="cargo-particle" initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 1, 0] }} transition={{ duration: 2.5, repeat: Infinity, delay: (row + col) * 0.27 }}><animateMotion dur={`${3.2 + (row + col) * 0.36}s`} repeatCount="indefinite" path={path} /></motion.circle>}
+                {isAllocated && !animateCargo && <circle r="3" className="cargo-particle" cx={midX} cy={midY} />}
                 {isFocused && <path d={path} className="network-route route-focus-line" />}
                 <g className="route-tag" transform={`translate(${midX},${midY})`}>
                   <rect x="-24" y="-10" width="48" height="20" rx="7" className={isAllocated ? 'route-tag-active' : 'route-tag-idle'} role="button" tabIndex={0} aria-label={`${source.name} to ${destination.name}, cost ${costs[row]?.[col] ?? 0}, allocated ${amount} units`} onClick={() => setSelected({ row, col })} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') setSelected({ row, col }) }} />
@@ -78,7 +82,7 @@ export function TransportNetwork({ sources, destinations, costs, allocation, foc
               <rect x="-24" y="-24" width="48" height="48" rx="16" className="node-box" />
               <path d="M-12 5h24M-9 5V-5l9-6 9 6V5M-5 5v-6h10v6" className="warehouse-icon" />
               <text x="-54" y="38" className="node-name">{source.name.replace('Warehouse ', '')}</text>
-              <text x="-54" y="54" className="node-value">{source.quantity} units</text>
+              <text x="-54" y="54" className="node-value">{remainingSupply ? `${remainingSupply[index] ?? source.quantity} / ${source.quantity} left` : `${source.quantity} units`}</text>
               <text x="-54" y="-54" className="node-place">{source.location}</text>
             </g>
           ))}
@@ -88,7 +92,7 @@ export function TransportNetwork({ sources, destinations, costs, allocation, foc
               <circle r="22" className="node-circle" />
               <MapPin x="-10" y="-11" width="20" height="20" className="pin-icon" />
               <text x="-2" y="38" className="node-name">{destination.name.replace('Destination ', '')}</text>
-              <text x="-2" y="54" className="node-value">{destination.quantity} units</text>
+              <text x="-2" y="54" className="node-value">{remainingDemand ? `${remainingDemand[index] ?? destination.quantity} / ${destination.quantity} left` : `${destination.quantity} units`}</text>
               <text x="-2" y="-54" className="node-place">{destination.location}</text>
             </g>
           ))}

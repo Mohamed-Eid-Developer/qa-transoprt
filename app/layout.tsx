@@ -7,8 +7,8 @@ const geist = Geist({ subsets: ['latin'], variable: '--font-geist-sans' })
 const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono' })
 
 export const metadata: Metadata = {
-  title: 'TRANSOPT — Transportation Optimization',
-  description: 'Model, solve, and optimize transportation networks with transparent operations research methods.',
+  title: 'TRANSOPT — Transportation Intelligence',
+  description: 'Model, simulate, compare scenarios, and optimize transportation networks with transparent operations research methods.',
   generator: 'TRANSOPT',
 }
 
